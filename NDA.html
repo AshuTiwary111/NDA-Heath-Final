@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defence Entry Medical Self-Assessment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .page-content {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .step-active { border-color: #3b82f6; color: #3b82f6; font-weight: 700; }
+        .step-complete { border-color: #16a34a; color: #16a34a; }
+        .step-inactive { border-color: #d1d5db; color: #6b7280; }
+        .hidden-section, .hidden { display: none; }
+        .ishihara-plate {
+            width: 150px; height: 150px; background-size: cover; background-position: center; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 4px solid #e5e7eb; transition: transform 0.2s, border-color 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .ishihara-plate:hover { transform: scale(1.05); }
+        .plate-correct { border-color: #16a34a; }
+        .plate-incorrect { border-color: #dc2626; }
+        .modal-backdrop {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 50; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s;
+        }
+        .modal-backdrop.visible { opacity: 1; visibility: visible; }
+        .modal-content { transform: translateY(20px) scale(0.95); transition: transform 0.3s ease-out; }
+        .modal-backdrop.visible .modal-content { transform: translateY(0) scale(1); }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 antialiased">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Defence Officer Entry Medical Self-Assessment</h1>
+            <p class="text-gray-600 mt-2">Check your eligibility for NDA & CDS entries based on official medical standards.</p>
+            <p class="text-sm text-red-600 mt-2 font-semibold">Disclaimer: This tool is for self-assessment only and is not a substitute for an official medical examination.</p>
+        </header>
+
+        <!-- Stepper Navigation -->
+        <div id="stepper" class="flex items-center justify-center mb-10 space-x-2 md:space-x-4">
+            <!-- Stepper will be dynamically generated here -->
+        </div>
+
+        <main id="test-container" class="bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+            
+            <!-- PAGE 1: Vitals -->
+            <div id="page-1" class="page-content">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-800">Step 1: Enter Your Vitals</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="entry" class="block text-sm font-medium text-gray-700">Type of Entry</label>
+                        <select id="entry" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="nda_army_navy">NDA (Army / Navy)</option>
+                            <option value="nda_af">NDA (Air Force)</option>
+                            <option value="cds_ima_ina_ota">CDS (IMA / INA / OTA)</option>
+                            <option value="cds_afa">CDS (AFA)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="gender" class="block text-sm font-medium text-gray-700">Gender</label>
+                        <select id="gender" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="age" class="block text-sm font-medium text-gray-700">Age (in years)</label>
+                        <input type="number" step="0.1" id="age" placeholder="e.g., 17.5" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="height" class="block text-sm font-medium text-gray-700">Height (in cm)</label>
+                        <input type="number" id="height" placeholder="e.g., 170" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="weight" class="block text-sm font-medium text-gray-700">Weight (in kg)</label>
+                        <input type="number" id="weight" placeholder="e.g., 60" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div id="vitals-results-container" class="mt-8 hidden border-t pt-6"></div>
+            </div>
+
+            <!-- PAGE 2: Vision -->
+            <div id="page-2" class="page-content hidden">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-800 border-b pb-4">Step 2: Vision Criteria Check</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="entry-type" class="block text-sm font-medium text-gray-700 mb-1">Select Your Entry Type</label>
+                        <select id="entry-type" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="" selected disabled>-- Choose an Entry --</option>
+                            <option value="nda">10+2 (NDA)</option>
+                            <option value="cds">Graduate (CDS)</option>
+                        </select>
+                    </div>
+                    <div id="service-selection-container" class="hidden-section">
+                        <label for="service-type" class="block text-sm font-medium text-gray-700 mb-1">Select Service</label>
+                        <select id="service-type" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"></select>
+                    </div>
+                </div>
+                <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="myopia" class="block text-sm font-medium text-gray-700">Myopia (Nearsightedness)</label>
+                        <input type="number" step="0.25" id="myopia" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="e.g., -1.75">
+                    </div>
+                    <div>
+                        <label for="hypermetropia" class="block text-sm font-medium text-gray-700">Hypermetropia (Farsightedness)</label>
+                        <input type="number" step="0.25" id="hypermetropia" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="e.g., +1.5">
+                    </div>
+                </div>
+                <div class="mt-8">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-lg font-semibold">Color Vision Test (Ishihara)</h3>
+                        <span class="text-lg font-semibold text-gray-800">Your Score: <span id="color-vision-score" class="text-blue-600">0</span> / 11</span>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">Enter the number you see in each plate. The border will indicate if you are correct.</p>
+                    <div id="color-blind-test-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6"></div>
+                </div>
+                <div class="mt-8">
+                    <h3 class="text-lg font-semibold mb-2">Corrective Surgery (e.g., LASIK, PRK)</h3>
+                    <div class="flex space-x-6" id="lasik-radio-group">
+                        <label class="flex items-center"><input type="radio" name="lasik" value="yes" class="mr-2"> Yes</label>
+                        <label class="flex items-center"><input type="radio" name="lasik" value="no" class="mr-2" checked> No</label>
+                    </div>
+                    <div id="lasik-details" class="hidden-section mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg border">
+                        <div>
+                            <label for="lasik-age" class="block text-sm font-medium text-gray-700">Age at surgery</label>
+                            <input type="number" id="lasik-age" class="mt-1 block w-full rounded-md border-gray-300" placeholder="e.g., 21">
+                        </div>
+                        <div>
+                            <label for="lasik-duration" class="block text-sm font-medium text-gray-700">Months since surgery</label>
+                            <input type="number" id="lasik-duration" class="mt-1 block w-full rounded-md border-gray-300" placeholder="e.g., 18">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 3: Hearing -->
+            <div id="page-3" class="page-content hidden">
+                <h2 class="text-2xl font-semibold mb-4 text-gray-800">Step 3: Hearing Test</h2>
+                 <div class="bg-blue-50 p-6 rounded-lg border border-blue-200 mb-6">
+                    <h3 class="text-xl font-bold text-blue-800 mb-3">Official Medical Standards for Hearing</h3>
+                    <div class="space-y-4 text-gray-700">
+                        <p>A candidate must be able to hear a forced whisper with each ear separately from a distance of <strong>610 cm (20 feet)</strong>. If required, a Pure Tone Audiometry (PTA) test is conducted, and hearing loss should not exceed 20-25 decibels in speech frequencies (250Hz to 8000Hz).</p>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-lg border border-gray-200 mb-6">
+                    <h4 class="font-semibold text-lg mb-2">Instructions for Self-Assessment:</h4>
+                    <ol class="list-decimal list-inside space-y-2 text-gray-700">
+                        <li>Find a quiet place and use headphones for accurate results.</li>
+                        <li>Click "Start Test" to enable the audio controls.</li>
+                        <li>Test each ear by clicking the frequency buttons. If you hear the tone, check the "Heard" box.</li>
+                    </ol>
+                </div>
+                <div class="text-center mb-6">
+                    <button id="start-test-btn" onclick="initAudio()" class="bg-green-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-green-700 transition shadow-md">Start Test</button>
+                </div>
+                <div id="hearing-controls" class="space-y-6 opacity-50 pointer-events-none">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">Left Ear</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
+                            <div class="flex items-center space-x-3"><button id="btn-left-low" onclick="playTone(500, 'left')" class="bg-blue-500 text-white p-2 rounded-full w-24">Low (500Hz)</button><input id="left-low" type="checkbox" class="h-5 w-5"><label for="left-low">Heard</label></div>
+                            <div class="flex items-center space-x-3"><button id="btn-left-mid" onclick="playTone(1000, 'left')" class="bg-blue-500 text-white p-2 rounded-full w-24">Mid (1kHz)</button><input id="left-mid" type="checkbox" class="h-5 w-5"><label for="left-mid">Heard</label></div>
+                            <div class="flex items-center space-x-3"><button id="btn-left-high" onclick="playTone(4000, 'left')" class="bg-blue-500 text-white p-2 rounded-full w-24">High (4kHz)</button><input id="left-high" type="checkbox" class="h-5 w-5"><label for="left-high">Heard</label></div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-700 mb-2">Right Ear</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
+                            <div class="flex items-center space-x-3"><button id="btn-right-low" onclick="playTone(500, 'right')" class="bg-green-500 text-white p-2 rounded-full w-24">Low (500Hz)</button><input id="right-low" type="checkbox" class="h-5 w-5"><label for="right-low">Heard</label></div>
+                            <div class="flex items-center space-x-3"><button id="btn-right-mid" onclick="playTone(1000, 'right')" class="bg-green-500 text-white p-2 rounded-full w-24">Mid (1kHz)</button><input id="right-mid" type="checkbox" class="h-5 w-5"><label for="right-mid">Heard</label></div>
+                            <div class="flex items-center space-x-3"><button id="btn-right-high" onclick="playTone(4000, 'right')" class="bg-green-500 text-white p-2 rounded-full w-24">High (4kHz)</button><input id="right-high" type="checkbox" class="h-5 w-5"><label for="right-high">Heard</label></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 4: Medical History -->
+            <div id="page-4" class="page-content hidden">
+                <h2 class="text-2xl font-semibold mb-2 text-gray-800">Step 4: Medical History Checklist</h2>
+                <p class="text-gray-600 mb-4">Check any conditions you have or have a history of.</p>
+                <div class="mb-6">
+                    <button id="rejection-info-button" class="w-full bg-blue-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-600 transition flex items-center justify-center space-x-2">
+                        <span>Understanding Medical Rejection Types (TR vs. PR)</span>
+                    </button>
+                </div>
+                <div id="medical-history-checklist" class="space-y-6">
+                    <!-- Checklists will be populated here by JS -->
+                </div>
+            </div>
+
+            <!-- PAGE 5: Results -->
+             <div id="page-5" class="page-content hidden">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-800">Final Assessment Summary</h2>
+                <div id="final-results-container" class="space-y-6">
+                    <!-- Summary will be populated here -->
+                </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div id="navigation-controls" class="mt-8 pt-6 border-t flex justify-between items-center">
+                <button id="prev-btn" class="bg-gray-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-700 transition">Previous</button>
+                <button id="next-btn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition">Next</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODALS (from other pages) -->
+    <div id="vision-result-modal" class="modal-backdrop">
+        <div class="modal-content bg-white w-11/12 md:max-w-md mx-auto rounded-xl shadow-lg z-50 overflow-y-auto p-6">
+            <div id="vision-modal-content-container"></div>
+        </div>
+    </div>
+    <div id="rejection-info-modal" class="modal-backdrop">
+        <div class="modal-content bg-white w-11/12 md:max-w-2xl mx-auto rounded-lg shadow-lg z-50">
+             <div class="py-4 text-left px-6">
+                <div class="flex justify-between items-center pb-3">
+                    <p class="text-2xl font-bold">Medical Rejection Classifications</p>
+                    <button class="modal-close cursor-pointer z-50"><svg class="fill-current text-black" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 18 18"><path d="M14.53 4.53l-1.06-1.06L9 7.94 4.53 3.47 3.47 4.53 7.94 9l-4.47 4.47 1.06 1.06L9 10.06l4.47 4.47 1.06-1.06L10.06 9z"></path></svg></button>
+                </div>
+                <div class="my-5 space-y-4">
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-lg">
+                        <h3 class="font-bold text-yellow-800">Temporary Rejection (TR)</h3>
+                        <p class="text-sm text-yellow-700 mt-1">Issued for curable conditions. Candidates are given 42 days for treatment and re-evaluation.</p>
+                    </div>
+                    <div class="bg-red-50 border-l-4 border-red-400 p-4 rounded-r-lg">
+                        <h3 class="font-bold text-red-800">Permanent Rejection (PR)</h3>
+                        <p class="text-sm text-red-700 mt-1">Reserved for chronic or incurable conditions incompatible with military service.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="condition-info-modal" class="modal-backdrop">
+        <div class="modal-content bg-white w-11/12 md:max-w-2xl mx-auto rounded-lg shadow-lg z-50">
+            <div class="py-4 text-left px-6">
+                <div class="flex justify-between items-center pb-3">
+                    <p id="condition-modal-title" class="text-2xl font-bold">Condition Info</p>
+                    <button class="modal-close cursor-pointer z-50"><svg class="fill-current text-black" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 18 18"><path d="M14.53 4.53l-1.06-1.06L9 7.94 4.53 3.47 3.47 4.53 7.94 9l-4.47 4.47 1.06 1.06L9 10.06l4.47 4.47 1.06-1.06L10.06 9z"></path></svg></button>
+                </div>
+                <div id="condition-modal-content" class="my-5 text-sm text-gray-700"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // --- COMBINED SCRIPT FOR ALL STEPS ---
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- GLOBAL STATE & CONFIG ---
+        let currentPage = 1;
+        const totalPages = 5;
+        const pageTitles = ["Vitals", "Vision", "Hearing", "Medical History", "Results"];
+        const mainData = JSON.parse(localStorage.getItem('armyMedicalData')) || {};
+
+        const checkIcon = `<svg class="w-5 h-5 mr-2 shrink-0 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>`;
+        const crossIcon = `<svg class="w-5 h-5 mr-2 shrink-0 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>`;
+        const infoIcon = `<svg class="w-5 h-5 mr-2 shrink-0 text-yellow-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>`;
+        
+        // --- NAVIGATION & UI FUNCTIONS ---
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+
+        function updateUI() {
+            // Update Pages
+            for (let i = 1; i <= totalPages; i++) {
+                document.getElementById(`page-${i}`).classList.toggle('hidden', i !== currentPage);
+            }
+
+            // Update Stepper
+            const stepperContainer = document.getElementById('stepper');
+            stepperContainer.innerHTML = '';
+            for (let i = 0; i < pageTitles.length; i++) {
+                const step = i + 1;
+                let stepClass = 'step-inactive';
+                if (step === currentPage) stepClass = 'step-active';
+                else if (step < currentPage) stepClass = 'step-complete';
+
+                const stepEl = document.createElement('div');
+                stepEl.className = `step-indicator flex items-center space-x-2 ${stepClass}`;
+                stepEl.innerHTML = `
+                    <div class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold">${step}</div>
+                    <span class="hidden md:inline">${pageTitles[i]}</span>
+                `;
+                stepperContainer.appendChild(stepEl);
+
+                if (i < pageTitles.length - 1) {
+                    const line = document.createElement('div');
+                    line.className = 'flex-1 h-px bg-gray-300';
+                    stepperContainer.appendChild(line);
+                }
+            }
+
+            // Update Buttons
+            prevBtn.classList.toggle('hidden', currentPage === 1);
+            if (currentPage === totalPages) {
+                nextBtn.textContent = 'Restart';
+                nextBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                nextBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+            } else if (currentPage === totalPages - 1) {
+                nextBtn.textContent = 'Finish & See Summary';
+                nextBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                nextBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+            } else {
+                nextBtn.textContent = 'Next';
+                 nextBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                nextBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+            }
+        }
+
+        function navigate(direction) {
+            if (direction === 1 && !validateStep(currentPage)) {
+                return; // Stop navigation if validation fails
+            }
+            saveStepData(currentPage);
+            currentPage += direction;
+            if (currentPage > totalPages) currentPage = 1; // Restart
+            if (currentPage < 1) currentPage = 1;
+
+            if (currentPage === totalPages) {
+                generateFinalResults();
+            }
+            updateUI();
+        }
+
+        function validateStep(step) {
+            if (step === 1) {
+                const age = parseFloat(document.getElementById('age').value);
+                const height = parseFloat(document.getElementById('height').value);
+                const weight = parseFloat(document.getElementById('weight').value);
+                if (isNaN(age) || isNaN(height) || isNaN(weight) || age <= 0 || height <= 0 || weight <= 0) {
+                    alert('Please fill in all vitals fields with valid, positive numbers before proceeding.');
+                    return false;
+                }
+            }
+            if (step === 2) {
+                 if (!document.getElementById('entry-type').value || !document.getElementById('service-type').value) {
+                    alert('Please select your entry and service type.');
+                    return false;
+                 }
+            }
+            // Add more validations for other steps if needed
+            return true;
+        }
+        
+        function saveStepData(step) {
+            switch (step) {
+                case 1:
+                    mainData.vitals = {
+                        entry: document.getElementById('entry').value,
+                        gender: document.getElementById('gender').value,
+                        age: parseFloat(document.getElementById('age').value),
+                        height: parseFloat(document.getElementById('height').value),
+                        weight: parseFloat(document.getElementById('weight').value),
+                    };
+                    break;
+                case 2:
+                    mainData.vision = {
+                        entryType: document.getElementById('entry-type').value,
+                        serviceType: document.getElementById('service-type').value,
+                        myopia: parseFloat(document.getElementById('myopia').value || 0),
+                        hypermetropia: parseFloat(document.getElementById('hypermetropia').value || 0),
+                        colorVisionScore: parseInt(document.getElementById('color-vision-score').textContent, 10),
+                        hadLasik: document.querySelector('input[name="lasik"]:checked').value,
+                        lasikAge: parseInt(document.getElementById('lasik-age').value, 10),
+                        lasikDuration: parseInt(document.getElementById('lasik-duration').value, 10),
+                    };
+                    break;
+                case 3:
+                     mainData.hearing = {
+                        'left-low': document.getElementById('left-low').checked,
+                        'left-mid': document.getElementById('left-mid').checked,
+                        'left-high': document.getElementById('left-high').checked,
+                        'right-low': document.getElementById('right-low').checked,
+                        'right-mid': document.getElementById('right-mid').checked,
+                        'right-high': document.getElementById('right-high').checked,
+                    };
+                    break;
+                case 4:
+                    const historyCheckboxes = document.querySelectorAll('input[name="medical_history"]:checked');
+                    mainData.medicalHistory = Array.from(historyCheckboxes).map(cb => cb.value);
+                    break;
+            }
+            localStorage.setItem('armyMedicalData', JSON.stringify(mainData));
+        }
+
+        prevBtn.addEventListener('click', () => navigate(-1));
+        nextBtn.addEventListener('click', () => navigate(1));
+
+        // --- STEP 1: Vitals ---
+        const vitalsStandards = {
+            nda_army_navy: { male: { age: { min: 16.5, max: 19.5 }, minHeight: 157, weightChart: [{h:152, w:{'17':42.5, '18':44.0, '19':45.0}},{h:155, w:{'17':43.5, '18':45.3, '19':47.0}},{h:157, w:{'17':45.0, '18':47.0, '19':48.0}},{h:160, w:{'17':46.0, '18':48.0, '19':49.0}},{h:163, w:{'17':47.0, '18':49.0, '19':51.0}},{h:165, w:{'17':49.0, '18':51.0, '19':53.0}},{h:168, w:{'17':50.0, '18':52.0, '19':54.0}},{h:170, w:{'17':51.0, '18':53.5, '19':55.0}},{h:173, w:{'17':52.5, '18':55.0, '19':57.0}},{h:175, w:{'17':54.5, '18':57.0, '19':59.0}},{h:178, w:{'17':56.0, '18':58.5, '19':61.0}},{h:180, w:{'17':58.0, '18':61.0, '19':63.0}},{h:183, w:{'17':60.0, '18':63.0, '19':65.0}}]}, female: { age: { min: 16.5, max: 19.5 }, minHeight: 152, weightChart: [{h:152, w:42.5}, {h:155, w:43.5}, {h:157, w:45.0}, {h:160, w:46.0}, {h:163, w:47.0}, {h:165, w:49.0}, {h:168, w:50.0}]} },
+            nda_af: { male: { age: { min: 16.5, max: 19.5 }, minHeight: 162.5, weightChart: [{h:163, w:{'17':47.0, '18':49.0, '19':51.0}},{h:165, w:{'17':49.0, '18':51.0, '19':53.0}},{h:168, w:{'17':50.0, '18':52.0, '19':54.0}},{h:170, w:{'17':51.0, '18':53.5, '19':55.0}},{h:173, w:{'17':52.5, '18':55.0, '19':57.0}},{h:175, w:{'17':54.5, '18':57.0, '19':59.0}},{h:178, w:{'17':56.0, '18':58.5, '19':61.0}},{h:180, w:{'17':58.0, '18':61.0, '19':63.0}},{h:183, w:{'17':60.0, '18':63.0, '19':65.0}}]}, female: { age: { min: 16.5, max: 19.5 }, minHeight: 152, weightChart: [{h:152, w:42.5}, {h:155, w:43.5}, {h:157, w:45.0}, {h:160, w:46.0}, {h:163, w:47.0}, {h:165, w:49.0}, {h:168, w:50.0}]} },
+            cds_ima_ina_ota: { male: { age: { min: 19, max: 25 }, minHeight: 157.5, weightChart: [{h:157, w:{'20':49, '22':50, '24':51}}, {h:160, w:{'20':50, '22':51, '24':52}},{h:163, w:{'20':52, '22':53, '24':54}}, {h:165, w:{'20':53, '22':54, '24':55}},{h:168, w:{'20':55, '22':56, '24':57}}, {h:170, w:{'20':56, '22':57, '24':58}},{h:173, w:{'20':58, '22':59, '24':60}}, {h:175, w:{'20':59, '22':61, '24':62}},{h:178, w:{'20':61, '22':62, '24':63}}, {h:180, w:{'20':63, '22':64, '24':65}},{h:183, w:{'20':65, '22':66, '24':67}}]}, female: { age: { min: 19, max: 25 }, minHeight: 152, weightChart: [{h:152, w:44}, {h:155, w:45}, {h:157, w:46}, {h:160, w:47}, {h:163, w:49}, {h:165, w:50}, {h:168, w:51}]} },
+            cds_afa: { male: { age: { min: 20, max: 24 }, minHeight: 162.5, weightChart: [{h:163, w:{'20':52, '22':53, '24':54}}, {h:165, w:{'20':53, '22':54, '24':55}},{h:168, w:{'20':55, '22':56, '24':57}}, {h:170, w:{'20':56, '22':57, '24':58}},{h:173, w:{'20':58, '22':59, '24':60}}, {h:175, w:{'20':59, '22':61, '24':62}},{h:178, w:{'20':61, '22':62, '24':63}}, {h:180, w:{'20':63, '22':64, '24':65}},{h:183, w:{'20':65, '22':66, '24':67}}]}, female: { age: { min: 20, max: 24 }, minHeight: 152, weightChart: [{h:152, w:44}, {h:155, w:45}, {h:157, w:46}, {h:160, w:47}, {h:163, w:49}, {h:165, w:50}, {h:168, w:51}]} }
+        };
+        function getVitalsAgeKey(age, entryType) { if (entryType.startsWith('nda')) { if (age < 17.5) return '17'; if (age < 18.5) return '18'; return '19'; } if (entryType.startsWith('cds')) { if (age < 22) return '20'; if (age < 24) return '22'; return '24'; } return null; }
+        function getIdealWeight(chart, height, age, entryType) { if (!chart || chart.length === 0) return null; let lower = chart.filter(p => p.h <= height).pop() || chart[0]; let upper = chart.filter(p => p.h >= height)[0] || chart[chart.length - 1]; if (typeof lower.w === 'number') { if (lower.h === upper.h) return lower.w; const h_diff_simple = upper.h - lower.h; if (h_diff_simple === 0) return lower.w; const w_diff_simple = upper.w - lower.w; return lower.w + ((height - lower.h) / h_diff_simple) * w_diff_simple; } const ageKey = getVitalsAgeKey(age, entryType); if (!ageKey) return null; const w_lower = lower.w[ageKey]; const w_upper = upper.w[ageKey]; if (lower.h === upper.h) return w_lower; const h_diff = upper.h - lower.h; if (h_diff === 0) return w_lower; const w_diff = w_upper - w_lower; const ideal = w_lower + ((height - lower.h) / h_diff) * w_diff; return ideal; }
+
+        // --- STEP 2: Vision ---
+        const colorPlates = [{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/Ishihara_1.svg/200px-Ishihara_1.svg.png', answer: '12' },{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Ishihara_2.svg/200px-Ishihara_2.svg.png', answer: '8' },{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Ishihara_4.svg/200px-Ishihara_4.svg.png', answer: '29' },{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Ishihara_6.svg/200px-Ishihara_6.svg.png', answer: '5' },{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Ishihara_7.svg/200px-Ishihara_7.svg.png', answer: '3' },{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Ishihara_8.svg/200px-Ishihara_8.svg.png', answer: '15' },{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Ishihara_9.svg/200px-Ishihara_9.svg.png', answer: '74' },{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Ishihara_3.svg/200px-Ishihara_3.svg.png', answer: '6' },{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Ishihara_10.svg/200px-Ishihara_10.svg.png', answer: '2' },{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Ishihara_5.svg/200px-Ishihara_5.svg.png', answer: '57' },{ src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Ishihara_13.svg/200px-Ishihara_13.svg.png', answer: '73' },];
+        const visionStandards = { nda: { 'army': { myopia: -2.5, hypermetropia: 2.5 }, 'navy-airforce': { myopia: -0.75, hypermetropia: 1.5 } }, cds: { 'ima-ota-ina': { myopia: -3.5, hypermetropia: 3.5 }, 'afa': { myopia: -0.75, hypermetropia: 1.5 } } };
+        const serviceOptions = { nda: [{ value: 'army', text: 'Army' }, { value: 'navy-airforce', text: 'Navy / Air Force' }], cds: [{ value: 'ima-ota-ina', text: 'IMA / OTA / INA' }, { value: 'afa', text: 'Air Force Academy (AFA)' }] };
+        const entryTypeSelect = document.getElementById('entry-type');
+        const serviceSelectionContainer = document.getElementById('service-selection-container');
+        const serviceTypeSelect = document.getElementById('service-type');
+        const colorBlindTestGrid = document.getElementById('color-blind-test-grid');
+        const colorVisionScoreSpan = document.getElementById('color-vision-score');
+        const lasikRadioGroup = document.getElementById('lasik-radio-group');
+        const lasikDetailsContainer = document.getElementById('lasik-details');
+
+        function populateColorPlates() { colorBlindTestGrid.innerHTML = ''; colorPlates.forEach((plate) => { const plateContainer = document.createElement('div'); plateContainer.className = 'flex flex-col items-center space-y-2'; const plateDiv = document.createElement('div'); plateDiv.className = 'ishihara-plate'; plateDiv.style.backgroundImage = `url('${plate.src}')`; const input = document.createElement('input'); input.type = 'text'; input.maxLength = 2; input.className = 'w-20 text-center rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500'; input.dataset.answer = plate.answer; input.addEventListener('input', () => { if (input.value === plate.answer) { plateDiv.classList.add('plate-correct'); plateDiv.classList.remove('plate-incorrect'); } else { plateDiv.classList.remove('plate-correct'); if (input.value.length >= String(plate.answer).length) { plateDiv.classList.add('plate-incorrect'); } } updateColorVisionScore(); }); plateContainer.appendChild(plateDiv); plateContainer.appendChild(input); colorBlindTestGrid.appendChild(plateContainer); }); }
+        function updateColorVisionScore() { let currentScore = 0; const inputs = colorBlindTestGrid.querySelectorAll('input'); inputs.forEach(input => { if (input.value === input.dataset.answer) { currentScore++; } }); colorVisionScoreSpan.textContent = currentScore; }
+        function updateServiceOptions() { const entry = entryTypeSelect.value; if (!entry || !serviceOptions[entry]) { serviceSelectionContainer.classList.add('hidden-section'); return; } serviceTypeSelect.innerHTML = '<option value="" selected disabled>-- Choose a Service --</option>'; serviceOptions[entry].forEach(option => { const opt = document.createElement('option'); opt.value = option.value; opt.textContent = option.text; serviceTypeSelect.appendChild(opt); }); serviceSelectionContainer.classList.remove('hidden-section'); }
+        function toggleLasikDetails() { const selected = document.querySelector('input[name="lasik"]:checked').value; if (selected === 'yes') { lasikDetailsContainer.classList.remove('hidden-section'); } else { lasikDetailsContainer.classList.add('hidden-section'); } }
+        
+        entryTypeSelect.addEventListener('change', updateServiceOptions);
+        lasikRadioGroup.addEventListener('change', toggleLasikDetails);
+        populateColorPlates();
+
+        // --- STEP 3: Hearing ---
+        let audioContext;
+        window.initAudio = function() { try { if (!audioContext) { window.AudioContext = window.AudioContext || window.webkitAudioContext; audioContext = new AudioContext(); } document.getElementById('hearing-controls').classList.remove('opacity-50', 'pointer-events-none'); document.getElementById('start-test-btn').style.display = 'none'; } catch (e) { alert('Web Audio API is not supported in your browser.'); } }
+        window.playTone = function(frequency, pan) { if (!audioContext) { alert('Please click "Start Test" first.'); return; }; const oscillator = audioContext.createOscillator(); const panner = audioContext.createStereoPanner(); const gainNode = audioContext.createGain(); oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime); panner.pan.setValueAtTime(pan === 'left' ? -1 : 1, audioContext.currentTime); gainNode.gain.setValueAtTime(0.1, audioContext.currentTime); oscillator.connect(gainNode); gainNode.connect(panner); panner.connect(audioContext.destination); oscillator.start(); oscillator.stop(audioContext.currentTime + 0.5); }
+
+        // --- STEP 4: Medical History ---
+        const medicalChecklistData = [
+            { category: 'General Health', items: [{ id: 'hist-weight', value: 'Over/Under Weight', label: 'Overweight / Underweight', type: 'TR', infoId: 'weight' }, { id: 'hist-chest', value: 'Under Sized Chest', label: 'Under Sized Chest (Improvable)', type: 'TR', infoId: 'chest' }, { id: 'hist-substance', value: 'Substance Abuse', label: 'History of Substance Abuse', type: 'PR', infoId: 'substance' }] },
+            { category: 'Musculoskeletal System', items: [{ id: 'hist-scoliosis', value: 'Spinal Deformity', label: 'Spinal Deformities (Scoliosis >15°)', type: 'PR', infoId: 'scoliosis' }, { id: 'hist-knock', value: 'Knock Knees', label: 'Knock Knees (>5cm) or Flat Feet', type: 'PR', infoId: 'knockKnees' }, { id: 'hist-fracture', value: 'Mal-united Fractures', label: 'Major Skeletal Deformities', type: 'PR', infoId: 'fracture' }] },
+            { category: 'Eyes & Ears', items: [{ id: 'hist-color', value: 'Colour Blindness', label: 'Colour Blindness (CP-III or worse)', type: 'PR', infoId: 'colorBlindness' }, { id: 'hist-vision', value: 'Poor Vision', label: 'Poor Visual Acuity (beyond limits)', type: 'PR', infoId: 'vision' }, { id: 'hist-wax', value: 'Ear Wax', label: 'Ear Wax (Obstructing view)', type: 'TR', infoId: 'wax' }, { id: 'hist-hearing', value: 'Hearing Loss', label: 'Significant Hearing Loss', type: 'PR', infoId: 'hearing' }] },
+            { category: 'Cardiovascular & Respiratory', items: [{ id: 'hist-dns', value: 'DNS', label: 'Deviated Nasal Septum (DNS)', type: 'TR', infoId: 'dns' }, { id: 'hist-tonsil', value: 'Tonsillitis', label: 'Tonsillitis', type: 'TR', infoId: 'tonsillitis' }, { id: 'hist-heart', value: 'Heart Condition', label: 'Heart/Blood Vessel Disease', type: 'PR', infoId: 'heart' }, { id: 'hist-asthma', value: 'Asthma', label: 'Asthma', type: 'PR', infoId: 'asthma' }] },
+            { category: 'Abdomen & Genito-Urinary', items: [{ id: 'hist-hydrocele', value: 'Hydrocele/Phimosis', label: 'Hydrocele / Phimosis', type: 'TR', infoId: 'hydrocele' }, { id: 'hist-varicocele', value: 'Varicocele', label: 'Varicocele', type: 'TR', infoId: 'varicocele' }, { id: 'hist-piles', value: 'Piles', label: 'Piles (Haemorrhoids)', type: 'TR', infoId: 'piles' }] },
+            { category: 'Other Conditions', items: [{ id: 'hist-gynae', value: 'Gynaecomastia', label: 'Gynaecomastia', type: 'TR', infoId: 'gynaecomastia' }, { id: 'hist-skin', value: 'Chronic Skin Disease', label: 'Chronic Skin Diseases (Eczema)', type: 'PR', infoId: 'skin' }, { id: 'hist-chronic', value: 'Chronic Disease', label: 'Chronic Diseases (Diabetes, Epilepsy)', type: 'PR', infoId: 'chronic' }, { id: 'hist-mental', value: 'Mental Health', label: 'History of Psychological Disorders', type: 'PR', infoId: 'mental' }] }
+        ];
+        const diseaseInfo = { weight: { title: 'Overweight / Underweight', info: 'Candidates must meet specific height-weight standards. Being significantly over or under the acceptable range can impact physical performance and endurance.' }, chest: { title: 'Under Sized Chest', info: 'The chest must be well-developed with a minimum expansion of 5 cm. An undersized chest can indicate poor respiratory function.' }, substance: { title: 'History of Substance Abuse', info: 'Any history of drug or alcohol abuse is a major disqualifier, raising concerns about reliability and discipline.' }, scoliosis: { title: 'Spinal Deformities (Scoliosis)', info: 'Conditions like scoliosis (>15°) can impair the ability to carry heavy loads and perform physical tasks.' }, knockKnees: { title: 'Knock Knees or Flat Feet', info: 'Knock knees (>5cm) and severe flat feet affect gait and increase the risk of stress fractures and joint injuries.' }, fracture: { title: 'Major Skeletal Deformities', info: 'Mal-united fractures can lead to functional impairment and chronic pain. The skeleton must be structurally sound.' }, colorBlindness: { title: 'Colour Blindness', info: 'Severe color blindness (worse than CP-II/III) is a disqualifier as it hinders reading maps, identifying signals, and recognizing camouflage.' }, vision: { title: 'Poor Visual Acuity', info: 'Uncorrected vision beyond specified limits is a cause for rejection. Clear vision is essential for battlefield awareness.' }, wax: { title: 'Ear Wax', info: 'Significant ear wax that obstructs the view of the eardrum will result in a temporary rejection until removed.' }, hearing: { title: 'Significant Hearing Loss', info: 'Good hearing is vital for communication, detecting enemy movements, and understanding commands.' }, dns: { title: 'Deviated Nasal Septum (DNS)', info: 'A DNS that causes breathing obstruction is a cause for temporary rejection, as it can impair respiratory function under exertion.' }, tonsillitis: { title: 'Tonsillitis', info: 'Chronic or recurring tonsillitis can affect a soldier\'s availability for duty and may require a tonsillectomy.' }, heart: { title: 'Heart/Blood Vessel Disease', info: 'Any evidence of heart disease or abnormal rhythms is a permanent disqualifier due to the high risk of cardiac events under stress.' }, asthma: { title: 'Asthma', info: 'A history of bronchial asthma is a permanent disqualifier, as it can be triggered by exercise, dust, or stress.' }, hydrocele: { title: 'Hydrocele / Phimosis', info: 'These genital conditions are grounds for temporary rejection pending successful surgical correction.' }, varicocele: { title: 'Varicocele', info: 'This condition is often a cause for temporary rejection until it is surgically corrected.' }, piles: { title: 'Piles (Haemorrhoids)', info: 'Significant or symptomatic piles are a cause for rejection as the condition can be aggravated by field conditions.' }, gynaecomastia: { title: 'Gynaecomastia', info: 'Enlargement of male breast tissue is usually a cause for temporary rejection pending surgical evaluation.' }, skin: { title: 'Chronic Skin Diseases', info: 'Chronic conditions like eczema or psoriasis are disqualifying as they can be worsened by field conditions.' }, chronic: { title: 'Chronic Diseases (Diabetes, Epilepsy)', info: 'Systemic diseases requiring continuous medication are incompatible with military service.' }, mental: { title: 'History of Psychological Disorders', info: 'A history of any psychological disorder is a permanent disqualifier. Mental resilience is critical.' }};
+        function populateMedicalChecklist() { const container = document.getElementById('medical-history-checklist'); container.innerHTML = ''; medicalChecklistData.forEach(cat => { let itemsHTML = cat.items.map(item => { const typeClass = item.type === 'TR' ? 'text-yellow-700 bg-yellow-100' : 'text-red-700 bg-red-100'; return `<div class="flex items-start"><input id="${item.id}" name="medical_history" type="checkbox" class="h-4 w-4 mt-1 flex-shrink-0" value="${item.value}"><label for="${item.id}" class="ml-2 flex items-center">${item.label} <span class="text-xs font-semibold ${typeClass} px-2 py-0.5 rounded-full ml-1">${item.type}</span><button class="ml-2 info-btn" data-id="${item.infoId}"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-500 hover:text-blue-700" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg></button></label></div>`; }).join(''); container.innerHTML += `<div><h3 class="font-semibold text-lg text-gray-700 border-b pb-2 mb-3">${cat.category}</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 text-sm">${itemsHTML}</div></div>`; });}
+        populateMedicalChecklist();
+
+        // --- MODAL LOGIC ---
+        const openModal = (modal) => { modal.classList.remove('opacity-0', 'pointer-events-none'); modal.classList.add('visible'); modal.querySelector('.modal-content').classList.remove('-translate-y-10'); };
+        const closeModal = (modal) => { modal.classList.add('opacity-0'); modal.querySelector('.modal-content').classList.add('-translate-y-10'); setTimeout(() => { modal.classList.add('pointer-events-none'); modal.classList.remove('visible'); }, 300); };
+        document.querySelectorAll('.modal-backdrop').forEach(modal => { modal.addEventListener('click', (e) => { if (e.target === modal || e.target.closest('.modal-close')) { closeModal(modal); } }); });
+        document.getElementById('rejection-info-button').addEventListener('click', () => openModal(document.getElementById('rejection-info-modal')));
+        document.getElementById('medical-history-checklist').addEventListener('click', (e) => { const infoBtn = e.target.closest('.info-btn'); if (infoBtn) { e.preventDefault(); const data = diseaseInfo[infoBtn.dataset.id]; if (data) { document.getElementById('condition-modal-title').textContent = data.title; document.getElementById('condition-modal-content').textContent = data.info; openModal(document.getElementById('condition-info-modal')); } } });
+        
+        // --- FINAL RESULTS ---
+        function generateFinalResults() {
+            const data = JSON.parse(localStorage.getItem('armyMedicalData'));
+            const container = document.getElementById('final-results-container');
+            if (!data || !data.vitals) {
+                container.innerHTML = `<p>Please complete all previous steps to see your summary.</p>`;
+                return;
+            }
+
+            let resultsHTML = '';
+            let overallEligible = true;
+
+            // Vitals
+            const { entry, gender, age, height, weight } = data.vitals;
+            const criteria = vitalsStandards[entry] ? vitalsStandards[entry][gender] : undefined;
+            let vitalsMessages = [];
+            if (criteria) {
+                 if (age >= criteria.age.min && age <= criteria.age.max) vitalsMessages.push({pass:true, text: `Age ${age} is within the required ${criteria.age.min}-${criteria.age.max} range.`}); else { vitalsMessages.push({pass:false, text: `Age is outside the required ${criteria.age.min}-${criteria.age.max} range.`}); overallEligible=false; }
+                 if (height >= criteria.minHeight) vitalsMessages.push({pass:true, text: `Height ${height}cm meets the minimum of ${criteria.minHeight}cm.`}); else { vitalsMessages.push({pass:false, text: `Height does not meet the minimum of ${criteria.minHeight}cm.`}); overallEligible=false; }
+                 const idealWeight = getIdealWeight(criteria.weightChart, height, age, entry); if (idealWeight !== null) { const minW = idealWeight * 0.9, maxW = idealWeight * 1.1; if (weight >= minW && weight <= maxW) vitalsMessages.push({pass:true, text: `Weight ${weight}kg is in the acceptable range (${minW.toFixed(1)}-${maxW.toFixed(1)}kg).`}); else { vitalsMessages.push({pass:false, text: `Weight is outside the acceptable range (${minW.toFixed(1)}-${maxW.toFixed(1)}kg).`}); overallEligible=false;}}
+            } else { vitalsMessages.push({pass:false, text: 'Vitals criteria not found for selected entry.'}); overallEligible=false; }
+            resultsHTML += `<div><h3 class="text-xl font-semibold mb-2">Vitals</h3><ul class="list-none space-y-2">${vitalsMessages.map(m => `<li class="flex items-center">${m.pass ? checkIcon : crossIcon}${m.text}</li>`).join('')}</ul></div>`;
+            
+            // Vision
+            if (data.vision) {
+                const { entryType, serviceType, myopia, hypermetropia, colorVisionScore, hadLasik, lasikAge, lasikDuration } = data.vision;
+                const visionCrit = visionStandards[entryType][serviceType];
+                let visionMessages = [];
+                if(myopia < visionCrit.myopia || hypermetropia > visionCrit.hypermetropia) { visionMessages.push({pass:false, text: `Refractive error exceeds limits for ${serviceType.toUpperCase()}.`}); overallEligible=false;} else { visionMessages.push({pass:true, text: `Refractive error is within limits.`});}
+                if(colorVisionScore < 9) { visionMessages.push({pass:false, text: `Color perception score of ${colorVisionScore}/11 may not meet CP-II standard.`}); overallEligible=false;} else { visionMessages.push({pass:true, text: `Color perception score is satisfactory.`}); }
+                if(hadLasik === 'yes' && (lasikAge < 20 || lasikDuration < 12)) { visionMessages.push({pass:false, text: `Corrective surgery conditions are not met.`}); overallEligible=false;} else { visionMessages.push({pass:true, text: `Corrective surgery status is acceptable.`}); }
+                 resultsHTML += `<div class="border-t pt-4 mt-4"><h3 class="text-xl font-semibold mb-2">Vision</h3><ul class="list-none space-y-2">${visionMessages.map(m => `<li class="flex items-center">${m.pass ? checkIcon : crossIcon}${m.text}</li>`).join('')}</ul></div>`;
+            }
+
+            // Hearing
+            if (data.hearing) {
+                const heardAll = Object.values(data.hearing).every(v => v === true);
+                 resultsHTML += `<div class="border-t pt-4 mt-4"><h3 class="text-xl font-semibold mb-2">Hearing</h3><p class="flex items-center">${heardAll ? checkIcon : crossIcon}${heardAll ? 'Passed the basic hearing self-assessment.' : 'Did not hear all frequencies. An official test is required.'}</p></div>`;
+                 if (!heardAll) overallEligible=false;
+            }
+
+            // Medical History
+            if (data.medicalHistory && data.medicalHistory.length > 0) {
+                const prConditions = data.medicalHistory.filter(c => medicalChecklistData.flatMap(cat => cat.items).find(item => item.value === c && item.type === 'PR'));
+                 resultsHTML += `<div class="border-t pt-4 mt-4"><h3 class="text-xl font-semibold mb-2">Medical History</h3>`;
+                 if(prConditions.length > 0) {
+                    resultsHTML += `<p class="flex items-center">${crossIcon}You have selected conditions that are often grounds for <strong>Permanent Rejection (PR)</strong>: ${prConditions.join(', ')}.</p>`;
+                    overallEligible = false;
+                 } else {
+                     resultsHTML += `<p class="flex items-center">${infoIcon}You have selected conditions that may be grounds for <strong>Temporary Rejection (TR)</strong>. These are often curable. Selected: ${data.medicalHistory.join(', ')}.</p>`;
+                 }
+                 resultsHTML += `</div>`;
+            } else {
+                resultsHTML += `<div class="border-t pt-4 mt-4"><h3 class="text-xl font-semibold mb-2">Medical History</h3><p class="flex items-center">${checkIcon}No disqualifying medical history items selected.</p></div>`;
+            }
+
+            // Final Verdict
+             resultsHTML += `<div class="mt-6 p-4 text-white text-center font-bold rounded-lg text-lg ${overallEligible ? 'bg-green-600' : 'bg-red-600'}">Overall Status: ${overallEligible ? 'Likely Eligible' : 'Potentially Ineligible'}</div>`;
+            container.innerHTML = resultsHTML;
+        }
+
+        // --- INITIALIZATION ---
+        updateUI();
+
+    });
+    </script>
+</body>
+</html>
